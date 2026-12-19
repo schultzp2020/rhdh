@@ -33,7 +33,9 @@ describe('readBackstageFeatures', () => {
       resolvePath(fixturesRoot, 'test-mixed-features-dynamic'),
       logger,
     );
-    expect(features).toEqual({ './alpha': '@backstage/FrontendPlugin' });
+    expect(features).toEqual(
+      new Map([['./alpha', '@backstage/FrontendPlugin']]),
+    );
   });
 
   it('returns undefined when backstage.features is absent', () => {
@@ -53,10 +55,12 @@ describe('readBackstageFeatures', () => {
       resolvePath(fixturesRoot, 'test-all-nfs-dynamic'),
       logger,
     );
-    expect(features).toEqual({
-      '.': '@backstage/FrontendPlugin',
-      './alpha': '@backstage/FrontendModule',
-    });
+    expect(features).toEqual(
+      new Map([
+        ['.', '@backstage/FrontendPlugin'],
+        ['./alpha', '@backstage/FrontendModule'],
+      ]),
+    );
   });
 
   it('returns undefined and logs warning when package.json does not exist', () => {
@@ -76,7 +80,7 @@ describe('readBackstageFeatures', () => {
 describe('filterNfsExposedModules', () => {
   it('keeps only NFS modules when features are present', () => {
     const logger = createMockLogger();
-    const features = { './alpha': '@backstage/FrontendPlugin' };
+    const features = new Map([['./alpha', '@backstage/FrontendPlugin']]);
     const result = filterNfsExposedModules(
       'test-plugin',
       ['.', 'alpha'],
@@ -104,10 +108,10 @@ describe('filterNfsExposedModules', () => {
 
   it('keeps all modules when all are NFS types', () => {
     const logger = createMockLogger();
-    const features = {
-      '.': '@backstage/FrontendPlugin',
-      './alpha': '@backstage/FrontendModule',
-    };
+    const features = new Map([
+      ['.', '@backstage/FrontendPlugin'],
+      ['./alpha', '@backstage/FrontendModule'],
+    ]);
     const result = filterNfsExposedModules(
       'test-plugin',
       ['.', 'alpha'],
@@ -120,7 +124,7 @@ describe('filterNfsExposedModules', () => {
 
   it('handles modules already prefixed with ./', () => {
     const logger = createMockLogger();
-    const features = { './alpha': '@backstage/FrontendPlugin' };
+    const features = new Map([['./alpha', '@backstage/FrontendPlugin']]);
     const result = filterNfsExposedModules(
       'test-plugin',
       ['./alpha', './beta'],

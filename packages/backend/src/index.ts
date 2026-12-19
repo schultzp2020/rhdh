@@ -4,6 +4,7 @@ import {
   CommonJSModuleLoader,
   dynamicPluginsFeatureLoader,
 } from '@backstage/backend-dynamic-feature-service';
+import type { LoggerService } from '@backstage/backend-plugin-api';
 
 import path from 'node:path';
 
@@ -22,6 +23,49 @@ const staticLogger = DefaultRootLoggerService.create({
 });
 staticLogger.info('Starting Developer Hub backend');
 
+class RhdhModuleLoader extends CommonJSModuleLoader {
+  constructor(logger: LoggerService) {
+    super({
+      logger,
+      // Customize dynamic plugin packager resolution to support the case
+      // of dynamic plugin wrapper packages.
+      customResolveDynamicPackage(
+        logger,
+        searchedPackageName,
+        scannedPluginManifests,
+      ) {
+        for (const [realPath, pkg] of scannedPluginManifests.entries()) {
+          // A dynamic plugin wrapper package has a direct dependency to the
+          // wrapped package.
+          if (
+            Object.keys(pkg.dependencies ?? {}).includes(searchedPackageName)
+          ) {
+            const searchPath = path.resolve(realPath, 'node_modules');
+            try {
+              const resolvedPath = require.resolve(
+                `${searchedPackageName}/package.json`,
+                {
+                  paths: [searchPath],
+                },
+              );
+              logger.info(
+                `Resolved '${searchedPackageName}' at ${resolvedPath}`,
+              );
+              return resolvedPath;
+            } catch (e) {
+              logger.error(
+                `Error when resolving '${searchedPackageName}' with search path: '[${searchPath}]'`,
+                e instanceof Error ? e : undefined,
+              );
+            }
+          }
+        }
+        return undefined;
+      },
+    });
+  }
+}
+
 const backend = createBackend();
 
 const defaultServiceFactories = getDefaultServiceFactories({
@@ -31,48 +75,12 @@ defaultServiceFactories.forEach(serviceFactory => {
   backend.add(serviceFactory);
 });
 
-backend.add(
-  dynamicPluginsFeatureLoader({
-    moduleLoader: logger =>
-      new CommonJSModuleLoader({
-        logger,
-        // Customize dynamic plugin packager resolution to support the case
-        // of dynamic plugin wrapper packages.
-        customResolveDynamicPackage(
-          _,
-          searchedPackageName,
-          scannedPluginManifests,
-        ) {
-          for (const [realPath, pkg] of scannedPluginManifests.entries()) {
-            // A dynamic plugin wrapper package has a direct dependency to the wrapped package
-            if (
-              Object.keys(pkg.dependencies ?? {}).includes(searchedPackageName)
-            ) {
-              const searchPath = path.resolve(realPath, 'node_modules');
-              try {
-                const resolvedPath = require.resolve(
-                  `${searchedPackageName}/package.json`,
-                  {
-                    paths: [searchPath],
-                  },
-                );
-                logger.info(
-                  `Resolved '${searchedPackageName}' at ${resolvedPath}`,
-                );
-                return resolvedPath;
-              } catch (e) {
-                this.logger.error(
-                  `Error when resolving '${searchedPackageName}' with search path: '[${searchPath}]'`,
-                  e instanceof Error ? e : undefined,
-                );
-              }
-            }
-          }
-          return undefined;
-        },
-      }),
-  }),
-);
+// The local Backstage branch adds this option; the published dependency
+// used by the normal RHDH build does not expose it yet.
+const dynamicPluginsLoaderOptions = {
+  moduleLoaderClass: RhdhModuleLoader,
+} as unknown as Parameters<typeof dynamicPluginsFeatureLoader>[0];
+backend.add(dynamicPluginsFeatureLoader(dynamicPluginsLoaderOptions));
 
 backend.add(dynamicFeaturesResolver);
 backend.add(healthCheckPlugin);

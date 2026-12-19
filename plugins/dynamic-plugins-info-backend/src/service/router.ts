@@ -10,7 +10,15 @@ import {
 } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
 
-import express, { Router } from 'express';
+import express, { Router, type Response } from 'express';
+
+function sendJson(response: Response, body: unknown) {
+  const json = JSON.stringify(body) ?? '';
+  response.statusCode = 200;
+  response.setHeader('Content-Type', 'application/json; charset=utf-8');
+  response.setHeader('Content-Length', Buffer.byteLength(json));
+  response.end(json);
+}
 
 export interface RouterOptions {
   pluginProvider: DynamicPluginProvider;
@@ -39,7 +47,7 @@ export async function createRouter(
   });
   router.get('/loaded-plugins', async (req, response) => {
     await httpAuth.credentials(req, { allow: ['user', 'service'] });
-    response.send(dynamicPlugins);
+    sendJson(response, dynamicPlugins);
   });
   const middleware = MiddlewareFactory.create({ logger, config });
 

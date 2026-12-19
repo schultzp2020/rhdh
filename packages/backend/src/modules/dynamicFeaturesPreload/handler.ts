@@ -208,11 +208,12 @@ export function mountPreloadEndpoint(
 
     const result = ensureBody();
     if (!result) {
-      res.send('// dynamic-features-preload: no preload data available\n');
+      res.end('// dynamic-features-preload: no preload data available\n');
       return;
     }
 
     res.setHeader('ETag', result.etag);
+    res.setHeader('Content-Length', Buffer.byteLength(result.body));
 
     // Support conditional requests: if the client already has this version,
     // respond with 304 and skip sending the body.
@@ -221,6 +222,6 @@ export function mountPreloadEndpoint(
       return;
     }
 
-    res.send(result.body);
+    res.end(result.body);
   });
 }

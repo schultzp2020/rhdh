@@ -209,9 +209,8 @@ describe('mountPreloadEndpoint', () => {
     const res = await fetch(`${base}/preload.js`);
     expect(res.status).toBe(200);
     expect(await res.text()).toContain('no preload data available');
-    // Empty-store response skips our content-hash ETag; Express may still
-    // attach its own weak ETag from res.send().
-    expect(res.headers.get('etag')).not.toMatch(/^"[0-9a-f]{8}"$/);
+    // Empty-store response skips our content-hash ETag.
+    expect(res.headers.get('etag') ?? '').not.toMatch(/^"[0-9a-f]{8}"$/);
   });
 
   it('serves preload.js with no-cache and a content-hash ETag', async () => {

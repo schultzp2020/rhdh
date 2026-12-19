@@ -16,7 +16,7 @@
 import { LoggerService } from '@backstage/backend-plugin-api';
 import { Config } from '@backstage/config';
 
-import express, { Router } from 'express';
+import express, { Router, type Response } from 'express';
 
 import { TranslationService } from './TranslationService';
 
@@ -28,6 +28,15 @@ export interface RouterOptions {
   logger: LoggerService;
   config: Config;
 }
+
+function sendJson(res: Response, status: number, body: unknown) {
+  const json = JSON.stringify(body) ?? '';
+  res.statusCode = status;
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Content-Length', Buffer.byteLength(json));
+  res.end(json);
+}
+
 /**
  *  @public
  *
@@ -44,7 +53,7 @@ export async function createRouter({
   router.get('/', async (_, res) => {
     try {
       const result = await translationService.getTranslations();
-      res.json(result.translations);
+      sendJson(res, 200, result.translations);
     } catch (error) {
       const errorMessage =
         error instanceof Error ? error.message : 'Unknown error';
@@ -52,20 +61,20 @@ export async function createRouter({
       if (
         errorMessage.includes('All configured translation files were not found')
       ) {
-        res
-          .status(404)
-          .json({ error: 'All configured translation files were not found' });
+        sendJson(res, 404, {
+          error: 'All configured translation files were not found',
+        });
       } else if (
         errorMessage.includes(
           'No valid translation files found in the provided files',
         )
       ) {
-        res.status(404).json({
+        sendJson(res, 404, {
           error: 'No valid translation files found in the provided files',
         });
       } else {
         logger.error(`Failed to process translation files: ${error}`);
-        res.status(500).json({ error: 'Failed to process translation files' });
+        sendJson(res, 500, { error: 'Failed to process translation files' });
       }
     }
   });

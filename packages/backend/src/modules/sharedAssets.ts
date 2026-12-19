@@ -124,6 +124,7 @@ export function registerSharedAssets(
     }
   }
 
+  const sharedModuleUrls = store.sharedModuleUrls;
   for (const { name } of entries) {
     if (registry.has(name)) {
       logger.info(
@@ -141,7 +142,7 @@ export function registerSharedAssets(
       if (name.endsWith('.mjs')) {
         // The canonical URL that ESM remote entries' baked relative
         // runtime external resolves to — modulepreloaded by preload.js.
-        store.sharedModuleUrls.push(
+        sharedModuleUrls.push(
           `${backendBaseUrl}${DYNAMIC_FEATURES_SHARED_ASSETS_BASE_PATH}/${name}`,
         );
       }

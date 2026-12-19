@@ -9,6 +9,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 backstage_root="${BACKSTAGE_ROOT:-$repo_root/../../backstage/backstage}"
 context="$repo_root/experiments/bun-compile/dist/parity-context"
 trim="${BUN_COMPILE_TRIM:-1}"
+backend_source="${BUN_BACKEND_SOURCE:-1}"
 
 if [[ ! -d "$backstage_root/packages/backend-defaults/src" ]]; then
   echo "Missing Backstage checkout at $backstage_root" >&2
@@ -22,10 +23,12 @@ fi
 rm -rf "$context"
 mkdir -p "$context/backend-defaults"
 cp -R "$repo_root/packages/backend/dist" "$context/backend-dist"
+cp -R "$repo_root/packages/backend/src" "$context/backend-src"
+cp -R "$repo_root/plugins/licensed-users-info-backend/src" \
+  "$context/licensed-users-info-backend-src"
 
-# The parity image uses the published dynamic-plugin loader. The local
-# loader compatibility changes are tracked on the Backstage branch and can be
-# tested separately.
+# Keep the published dynamic-plugin loader. The local loader compatibility
+# work remains on the Backstage branch for separate validation.
 for package in backend-defaults; do
   src="$backstage_root/packages/$package"
   dst="$context/$package"
@@ -75,18 +78,29 @@ export const precompiled = new Map<string, unknown>([
 ]);
 EOF
 
+if [[ "$backend_source" == "1" ]]; then
+  echo "import '/app/packages/backend/src/index.ts';" \
+    > "$context/backend-entry.generated.ts"
+else
+  echo "import '/app/packages/backend/dist/index.cjs.js';" \
+    > "$context/backend-entry.generated.ts"
+fi
+
 cat > "$context/Containerfile" <<'EOF'
 FROM rhdh-bun:jit AS parity-base
 ENV BUN_TMPDIR=/run/rhdh
 COPY backend-dist /app/packages/backend/dist
+COPY backend-src /app/packages/backend/src
+COPY licensed-users-info-backend-src /app/plugins/licensed-users-info-backend/src
 COPY backend-defaults/src /app/node_modules/@backstage/backend-defaults/src
 COPY backend-defaults/package.json /app/node_modules/@backstage/backend-defaults/package.json
 COPY backend-defaults/config.d.ts /app/node_modules/@backstage/backend-defaults/config.d.ts
 COPY bun-front.ts /app/experiments/bun-compile/bun-front.ts
+COPY backend-entry.generated.ts /app/experiments/bun-compile/backend-entry.generated.ts
 COPY precompiled-plugins.generated.ts /app/experiments/bun-compile/precompiled-plugins.generated.ts
 COPY precompiled-plugins /app/experiments/bun-compile/precompiled-plugins
 ENV BUN_BACKEND_ORIGIN=http://127.0.0.1:7101 \
-    BUN_STATIC_HEALTH_PATHS=/healthcheck,/api/tech-radar/health
+    BUN_STATIC_PATHS=/healthcheck,/api/tech-radar/health,/.backstage/dynamic-features/remotes
 
 FROM parity-base AS parity-jit
 ENTRYPOINT ["/usr/local/bin/bun", "experiments/bun-compile/bun-front.ts"]

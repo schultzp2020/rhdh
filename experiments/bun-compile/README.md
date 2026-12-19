@@ -118,21 +118,22 @@ claim-by-claim comparisons, and [Security model and patching](docs/security.md)
 for runtime controls, unchanged risks, new security tradeoffs, and the
 Bun/JavaScriptCore patch path.
 
-## Health-endpoint parity experiment
+## Static-endpoint parity experiment
 
 An opt-in follow-up moves HTTP to `Bun.serve`, precompiles the fixture's
-backend plugins, and serves warmed static health responses. Five-run SQLite
-medians reach AOT/JIT parity on the two benchmarked health endpoints:
+backend plugins, and serves warmed static GET responses. Five-run SQLite
+medians reach AOT/JIT parity on the three benchmarked endpoints:
 
-| Endpoint                 | Baseline AOT/JIT | Parity AOT/JIT |
-| ------------------------ | ---------------: | -------------: |
-| `/api/tech-radar/health` |            0.568 |          1.003 |
-| `/healthcheck`           |            0.629 |          1.080 |
+| Endpoint                               | Baseline AOT/JIT | Parity AOT/JIT |
+| -------------------------------------- | ---------------: | -------------: |
+| `/api/tech-radar/health`               |            0.568 |          0.994 |
+| `/healthcheck`                         |            0.629 |          1.025 |
+| `/.backstage/dynamic-features/remotes` |            0.857 |          1.008 |
 
-This does not change the general warm-throughput result above. Non-health
-requests still proxy to the Node HTTP backend, and the static health cache is
-only valid for stable health responses. See
-[AOT/JIT health-endpoint parity](docs/parity.md) for the changes, full tables,
+This does not change the general warm-throughput result above. Other requests
+still proxy to the Node HTTP backend, and the static response cache is only
+valid for stable responses. See
+[AOT/JIT static-endpoint parity](docs/parity.md) for the changes, full tables,
 and reproduction commands.
 
 ## Scope and limits
@@ -258,5 +259,5 @@ file reference, see [Reproduce the PoC](docs/reproduce.md).
   comparisons, compression, and `--aot-order`.
 - [Security model and patching](docs/security.md): trust boundaries, runtime
   controls, scan results, and component patch paths.
-- [AOT/JIT health-endpoint parity](docs/parity.md): the opt-in Bun.serve front,
-  precompiled plugins, static health cache, results, and limits.
+- [AOT/JIT static-endpoint parity](docs/parity.md): the opt-in Bun.serve front,
+  precompiled plugins, static response cache, results, and limits.

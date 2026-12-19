@@ -56,8 +56,9 @@ export class TransitiveGroupOwnershipResolver implements AuthOwnershipResolver {
       );
 
       const groupEntity = res.items?.find(
-        e => e?.kind.toLocaleLowerCase('en-US') === 'group',
-      ) as GroupEntity | undefined;
+        (e): e is GroupEntity =>
+          e?.kind?.toLocaleLowerCase('en-US') === 'group',
+      );
 
       if (!groupEntity) continue;
 

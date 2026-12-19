@@ -172,6 +172,10 @@ def wait_startup(name, started, timeout=120):
             try:
                 _, body = get_url(READY_URL, timeout=0.5)
                 if b"tech-radar" in body:
+                    if REQUEST == "rhdh-remotes":
+                        (BENCH / "rhdh-remotes.exp").write_bytes(
+                            b"200\n-\nlength\n" + body
+                        )
                     ready_ms = (time.perf_counter() - started) * 1000
             except Exception:
                 pass

@@ -15,7 +15,7 @@ import { NotAllowedError } from '@backstage/errors';
 import { AuthorizeResult } from '@backstage/plugin-permission-common';
 
 import { policyEntityReadPermission } from '@backstage-community/plugin-rbac-common';
-import express from 'express';
+import express, { type Response } from 'express';
 import Router from 'express-promise-router';
 import { json2csv } from 'json-2-csv';
 import type { Knex } from 'knex';
@@ -46,6 +46,14 @@ export type UserInfoResponse = {
   lastAuthTime: string;
 };
 
+function sendJson(response: Response, status: number, body: unknown) {
+  const json = JSON.stringify(body) ?? '';
+  response.statusCode = status;
+  response.setHeader('Content-Type', 'application/json; charset=utf-8');
+  response.setHeader('Content-Length', Buffer.byteLength(json));
+  response.end(json);
+}
+
 export async function createRouter(
   options: RouterOptions,
 ): Promise<express.Router> {
@@ -75,14 +83,14 @@ export async function createRouter(
   }
 
   router.get('/health', (_, response) => {
-    response.json({ status: 'ok' });
+    sendJson(response, 200, { status: 'ok' });
   });
 
   router.get('/users/quantity', async (request, response) => {
     await permissionCheck(permissions, await httpAuth.credentials(request));
 
     const quantity = await userInfoStore.getQuantityRecordedActiveUsers();
-    response.json({ quantity });
+    sendJson(response, 200, { quantity });
   });
 
   router.get('/users', async (request, response) => {
@@ -96,10 +104,13 @@ export async function createRouter(
     const userEntities = await catalogEntityStore.getUserEntities();
     for (const userInfo of users) {
       const entity = userEntities.get(userInfo.userEntityRef);
-      if (entity?.spec?.profile) {
-        userInfo.displayName = (entity.spec.profile as any)
-          .displayName as string;
-        userInfo.email = (entity.spec.profile as any).email as string;
+      const profile = entity?.spec?.profile as
+        { displayName?: string; email?: string } | undefined;
+      if (profile?.displayName !== undefined) {
+        userInfo.displayName = profile.displayName;
+      }
+      if (profile?.email !== undefined) {
+        userInfo.email = profile.email;
       }
     }
 
@@ -115,7 +126,7 @@ export async function createRouter(
         response.status(500).send('Error converting to CSV');
       }
     } else {
-      response.json(users);
+      sendJson(response, 200, users);
     }
   });
 

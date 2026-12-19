@@ -36,8 +36,8 @@ for _ in $(seq 1 240); do
   sleep 0.25
 done
 
-health="$(curl -fsS -m 2 http://127.0.0.1:7100/healthcheck)"
-plugin_health="$(curl -fsS -m 2 http://127.0.0.1:7100/api/tech-radar/health)"
+health="$(curl -fsS -m 2 http://127.0.0.1:7100/healthcheck | tr -d '\r\n')"
+plugin_health="$(curl -fsS -m 2 http://127.0.0.1:7100/api/tech-radar/health | tr -d '\r\n')"
 remotes="$(curl -fsS -m 2 http://127.0.0.1:7100/.backstage/dynamic-features/remotes)"
 index="$(curl -fsS -m 2 http://127.0.0.1:7100/)"
 

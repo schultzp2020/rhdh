@@ -18,16 +18,16 @@ export function readBackstageFeatures(
   pluginName: string,
   pluginPackagePath: string,
   logger: LoggerService,
-): Record<string, string> | undefined {
+): ReadonlyMap<string, string> | undefined {
   try {
     const pkgJsonPath = path.join(pluginPackagePath, 'package.json');
     const pkgJson = JSON.parse(fs.readFileSync(pkgJsonPath, 'utf-8'));
-    const features: Record<string, string> | undefined =
-      pkgJson.backstage?.features;
+    const features = pkgJson.backstage?.features as
+      Record<string, string> | undefined;
     if (!features || Object.keys(features).length === 0) {
       return undefined;
     }
-    return features;
+    return new Map(Object.entries(features));
   } catch (error) {
     logger.warn(
       `nfs-module-filter: failed to read package.json for plugin '${pluginName}': ${error}`,
@@ -47,7 +47,7 @@ export function filterNfsExposedModules(
   pluginName: string,
   exposedModules: string[],
   _manifestContent: JsonObject,
-  features: Record<string, string> | undefined,
+  features: ReadonlyMap<string, string> | undefined,
   logger: LoggerService,
 ): string[] {
   if (!features) {
@@ -62,7 +62,7 @@ export function filterNfsExposedModules(
       moduleName === '.' || moduleName.startsWith('./')
         ? moduleName
         : `./${moduleName}`;
-    const featureType = features[mount];
+    const featureType = features.get(mount);
 
     if (featureType !== undefined && NFS_FEATURE_TYPES.has(featureType)) {
       kept.push(moduleName);

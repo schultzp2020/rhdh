@@ -331,6 +331,7 @@ def ensure_bench_tools():
     for name, path, body in (
         ("rhdh-health", "/api/tech-radar/health", b'{"status":"ok"}'),
         ("rhdh-hc", "/healthcheck", b'{"status":"ok"}'),
+        ("rhdh-remotes", "/.backstage/dynamic-features/remotes", b""),
         ("express-text", "/text", b"Hello, World!"),
     ):
         request = BENCH / f"{name}.req"

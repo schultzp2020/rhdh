@@ -1,22 +1,26 @@
 // Bun-specific front server for the AOT parity experiment.
 //
 // RHDH's Express backend listens on BUN_BACKEND_ORIGIN. This server handles
-// configured static health endpoints directly from Bun.serve after warming
+// configured static GET endpoints directly from Bun.serve after warming
 // them from the backend, and proxies everything else to the backend. The
-// static health cache is only valid for endpoints whose response does not
-// change; it is disabled unless BUN_STATIC_HEALTH_PATHS is set.
+// static response cache is only valid for endpoints whose response does not
+// change; it is disabled unless BUN_STATIC_PATHS is set.
 
 import { CommonJSModuleLoader } from "@backstage/backend-dynamic-feature-service";
 import { precompiled } from "./precompiled-plugins.generated";
 
 const backendOrigin = process.env.BUN_BACKEND_ORIGIN ?? "http://127.0.0.1:7101";
 const staticPaths = new Set(
-  (process.env.BUN_STATIC_HEALTH_PATHS ?? "")
+  (process.env.BUN_STATIC_PATHS ?? process.env.BUN_STATIC_HEALTH_PATHS ?? "")
     .split(",")
     .map((path) => path.trim())
     .filter(Boolean),
 );
-const staticTtlMs = Number(process.env.BUN_STATIC_HEALTH_TTL_MS ?? "0");
+const staticTtlMs = Number(
+  process.env.BUN_STATIC_TTL_MS ?? process.env.BUN_STATIC_HEALTH_TTL_MS ?? "0",
+);
+const staticContentType =
+  process.env.BUN_STATIC_CONTENT_TYPE ?? "application/json";
 
 type CachedResponse = {
   status: number;
@@ -56,6 +60,12 @@ function cacheExpiry() {
 async function fetchStatic(path: string) {
   const response = await fetch(`${backendOrigin}${path}`);
   if (response.status !== 200) return undefined;
+  if (
+    staticContentType &&
+    !(response.headers.get("content-type") ?? "").startsWith(staticContentType)
+  ) {
+    return undefined;
+  }
   const body = await response.arrayBuffer();
   const headers: [string, string][] = [];
   const contentType = response.headers.get("content-type");
@@ -99,6 +109,18 @@ async function refreshStatic(path: string) {
   }
 }
 
+function reloadStaticRoutes() {
+  if (staticTtlMs !== 0 || staticResponses.size === 0) return;
+  const routes: Record<string, Response> = {};
+  for (const [path, cached] of staticResponses) {
+    routes[path] = new Response(cached.body, {
+      status: cached.status,
+      headers: cached.headers,
+    });
+  }
+  server.reload({ routes, fetch: handleRequest });
+}
+
 async function proxy(request: Request, url: URL) {
   const headers = new Headers();
   for (const [name, value] of request.headers) {
@@ -132,25 +154,27 @@ async function proxy(request: Request, url: URL) {
   }
 }
 
-Bun.serve({
+async function handleRequest(request: Request) {
+  const url = new URL(request.url);
+  const cached = staticResponses.get(url.pathname);
+  if (cached && (request.method === "GET" || request.method === "HEAD")) {
+    if (Date.now() >= cached.expiresAt) {
+      void refreshStatic(url.pathname);
+    } else {
+      return new Response(request.method === "HEAD" ? null : cached.body, {
+        status: cached.status,
+        headers: cached.headers,
+      });
+    }
+  }
+  return proxy(request, url);
+}
+
+const server = Bun.serve({
   port: 7100,
   hostname: "0.0.0.0",
-  async fetch(request) {
-    const url = new URL(request.url);
-    const cached = staticResponses.get(url.pathname);
-    if (cached && (request.method === "GET" || request.method === "HEAD")) {
-      if (Date.now() >= cached.expiresAt) {
-        void refreshStatic(url.pathname);
-      } else {
-        return new Response(request.method === "HEAD" ? null : cached.body, {
-          status: cached.status,
-          headers: cached.headers,
-        });
-      }
-    }
-    return proxy(request, url);
-  },
+  fetch: handleRequest,
 });
 
-void warmStaticHealth();
-await import("/app/packages/backend/dist/index.cjs.js");
+void warmStaticHealth().then(reloadStaticRoutes);
+await import("./backend-entry.generated");
