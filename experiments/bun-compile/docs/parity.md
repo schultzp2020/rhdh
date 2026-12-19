@@ -45,29 +45,29 @@ generator. Values are medians from
 
 | Runtime | Baseline requests/s | Parity requests/s | Baseline p99 | Parity p99 |
 | ------- | ------------------: | ----------------: | -----------: | ---------: |
-| AOT     |              17,366 |           291,247 |    5,081.0us |    477.7us |
-| JIT     |              30,585 |           292,914 |    4,591.2us |    471.3us |
-| AOT/JIT |               0.568 |             0.994 |              |            |
+| AOT     |              17,366 |           302,928 |    5,081.0us |    436.3us |
+| JIT     |              30,585 |           305,092 |    4,591.2us |    424.9us |
+| AOT/JIT |               0.568 |             0.993 |              |            |
 
 ### `/healthcheck`
 
 | Runtime | Baseline requests/s | Parity requests/s | Baseline p99 | Parity p99 |
 | ------- | ------------------: | ----------------: | -----------: | ---------: |
-| AOT     |              21,100 |           301,092 |    5,783.3us |    472.3us |
-| JIT     |              33,555 |           293,788 |    4,260.0us |    453.3us |
-| AOT/JIT |               0.629 |             1.025 |              |            |
+| AOT     |              21,100 |           311,791 |    5,783.3us |    417.2us |
+| JIT     |              33,555 |           306,938 |    4,260.0us |    423.6us |
+| AOT/JIT |               0.629 |             1.016 |              |            |
 
 ### `/.backstage/dynamic-features/remotes`
 
 | Runtime | Baseline requests/s | Parity requests/s | Baseline p99 | Parity p99 |
 | ------- | ------------------: | ----------------: | -----------: | ---------: |
-| AOT     |              17,225 |           305,407 |    6,694.7us |    435.7us |
-| JIT     |              20,109 |           302,964 |    7,037.2us |    423.5us |
-| AOT/JIT |               0.857 |             1.008 |              |            |
+| AOT     |              17,225 |           299,360 |    6,694.7us |    432.7us |
+| JIT     |              20,109 |           290,864 |    7,037.2us |    476.3us |
+| AOT/JIT |               0.857 |             1.029 |              |            |
 
 Startup and memory remain better for AOT in the parity image. On
-`/api/tech-radar/health`, median startup is 1,124 ms for AOT versus 3,807 ms
-for JIT, and peak RSS is 323.2 MiB versus 495.2 MiB.
+`/api/tech-radar/health`, median startup is 1,018 ms for AOT versus 3,209 ms
+for JIT, and peak RSS is 322.9 MiB versus 496.1 MiB.
 
 ## Reproduce
 

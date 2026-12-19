@@ -126,9 +126,9 @@ medians reach AOT/JIT parity on the three benchmarked endpoints:
 
 | Endpoint                               | Baseline AOT/JIT | Parity AOT/JIT |
 | -------------------------------------- | ---------------: | -------------: |
-| `/api/tech-radar/health`               |            0.568 |          0.994 |
-| `/healthcheck`                         |            0.629 |          1.025 |
-| `/.backstage/dynamic-features/remotes` |            0.857 |          1.008 |
+| `/api/tech-radar/health`               |            0.568 |          0.993 |
+| `/healthcheck`                         |            0.629 |          1.016 |
+| `/.backstage/dynamic-features/remotes` |            0.857 |          1.029 |
 
 This does not change the general warm-throughput result above. Other requests
 still proxy to the Node HTTP backend, and the static response cache is only
