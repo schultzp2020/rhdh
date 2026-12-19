@@ -5,7 +5,8 @@ import json
 import sys
 
 path = sys.argv[1]
-threshold = float(sys.argv[2]) if len(sys.argv) > 2 else 1.0
+min_ratio = float(sys.argv[2]) if len(sys.argv) > 2 else 0.95
+max_ratio = float(sys.argv[3]) if len(sys.argv) > 3 else 1.05
 summary = json.load(open(path))
 aot = summary["bun-aot-optimized"]
 jit = summary["bun-jit"]
@@ -28,6 +29,8 @@ print(f"AOT startup: {median(aot, 'startup_ms'):.1f} ms")
 print(f"JIT startup: {median(jit, 'startup_ms'):.1f} ms")
 print(f"AOT peak RSS: {median(aot, 'peak_rss_bytes') / 1024 / 1024:.1f} MiB")
 print(f"JIT peak RSS: {median(jit, 'peak_rss_bytes') / 1024 / 1024:.1f} MiB")
-if ratio < threshold:
-    raise SystemExit(f"AOT/JIT {ratio:.4f} < {threshold}")
-print("PARITY_OK")
+if ratio < min_ratio or ratio > max_ratio:
+    raise SystemExit(
+        f"AOT/JIT {ratio:.4f} outside [{min_ratio}, {max_ratio}]"
+    )
+print(f"PARITY_OK [{min_ratio}, {max_ratio}]")

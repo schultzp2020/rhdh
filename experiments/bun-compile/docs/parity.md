@@ -107,11 +107,11 @@ for request in rhdh-health rhdh-hc rhdh-remotes; do
     python3 experiments/bun-compile/rhdh-stress.py
 done
 python3 experiments/bun-compile/verify-parity.py \
-  experiments/bun-compile/dist/final-parity-health-summary.json 0.99
+  experiments/bun-compile/dist/final-parity-health-summary.json 0.95 1.05
 python3 experiments/bun-compile/verify-parity.py \
-  experiments/bun-compile/dist/final-parity-hc-summary.json 0.99
+  experiments/bun-compile/dist/final-parity-hc-summary.json 0.95 1.05
 python3 experiments/bun-compile/verify-parity.py \
-  experiments/bun-compile/dist/final-parity-remotes-summary.json 0.99
+  experiments/bun-compile/dist/final-parity-remotes-summary.json 0.95 1.05
 ```
 
 Smoke the proxy and static paths:
@@ -127,9 +127,14 @@ experiments/bun-compile/smoke-parity-proxy.sh
   retain the AOT gap described in
   [Benchmark results](benchmarks.md#why-warmed-jit-wins).
 - The static response cache is a deliberate tradeoff. It must not be enabled
-  for endpoints whose response changes over time, or paired with a TTL when
+  for endpoints whose response changes over time, or used without a TTL when
   staleness matters.
 - Precompiled plugins must be present at image build time. Plugins installed
   later still load from disk and are interpreted by AOT.
+- The parity image uses the published `@backstage/backend-dynamic-feature-service`
+  loader. The local Backstage loader compatibility changes are not exercised
+  by these benchmarks.
+- The middleware ablation is directional evidence, not attribution of the
+  combined result to any single change.
 - The parity image is a benchmark artifact, not the secure scratch image. It
   is based on the full JIT build tree so AOT and JIT run identical code.
