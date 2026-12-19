@@ -25,16 +25,21 @@ BUN_IMAGE = (
     "oven/bun:1.5.0@sha256:"
     "01967713f1169462f5d7a800801b3371a1061262bb44b9425a9049cee5d8eed8"
 )
-VARIANTS = [
-    "bare-http",
-    "bun-serve",
-    "express",
-    "helmet",
-    "cors",
-    "compression",
-    "logging",
-    "all",
-]
+VARIANTS = os.environ.get(
+    "BENCH_VARIANTS",
+    ",".join(
+        [
+            "bare-http",
+            "bun-serve",
+            "express",
+            "helmet",
+            "cors",
+            "compression",
+            "logging",
+            "all",
+        ]
+    ),
+).split(",")
 ITERATIONS = int(os.environ.get("BENCH_ITERATIONS", "3"))
 REQUESTS = int(os.environ.get("BENCH_MEASURE_REQUESTS", "1000000"))
 WARMUP = int(os.environ.get("BENCH_WARM_REQUESTS", "100000"))

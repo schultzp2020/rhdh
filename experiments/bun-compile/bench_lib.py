@@ -11,8 +11,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = ROOT / "experiments/bun-compile/dist/bench"
-PLUGINS = ROOT / "experiments/bun-compile/dist/test-plugins"
-CONFIG = ROOT / "experiments/bun-compile/dist/container"
+PLUGINS = Path(
+    os.environ.get(
+        "BENCH_PLUGINS_DIR", ROOT / "experiments/bun-compile/dist/test-plugins"
+    )
+)
+CONFIG = Path(
+    os.environ.get(
+        "BENCH_CONFIG_DIR", ROOT / "experiments/bun-compile/dist/container"
+    )
+)
 BUSYBOX_IMAGE = (
     "busybox:musl@"
     "sha256:d08c8fa1bd2ff48a2e28bab531d5076edf66eed42730a526557206210ebe529c"

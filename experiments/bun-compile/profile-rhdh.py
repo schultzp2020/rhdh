@@ -17,10 +17,19 @@ from pathlib import Path
 
 from bench_lib import CONFIG, PLUGINS, ROOT, docker, ensure_bench_tools, run_load
 
-OUT = Path(__file__).resolve().parent / "dist/profiles"
+OUT = Path(
+    os.environ.get(
+        "PROFILE_OUT", Path(__file__).resolve().parent / "dist/profiles"
+    )
+)
+CONFIG_DIR = Path(os.environ.get("PROFILE_CONFIG_DIR", CONFIG))
+REQUEST = os.environ.get("PROFILE_REQUEST", "rhdh-hc")
 REQUESTS = int(os.environ.get("PROFILE_REQUESTS", "2000000"))
 WARMUP = int(os.environ.get("PROFILE_WARMUP", "100000"))
-RUNTIMES = {"aot": "rhdh-bun:optimized", "jit": "rhdh-bun:jit"}
+RUNTIMES = {
+    "aot": os.environ.get("PROFILE_AOT_IMAGE", "rhdh-bun:optimized"),
+    "jit": os.environ.get("PROFILE_JIT_IMAGE", "rhdh-bun:jit"),
+}
 BASE_ARGS = [
     "--config", "/app/app-config.example.yaml",
     "--config", "/config/app-config.dynamic-plugins.yaml",
@@ -44,7 +53,10 @@ def wait_ready(name, timeout=180):
             logs = docker("logs", name, check=False)
             raise RuntimeError(f"{name} exited\n{logs.stdout}\n{logs.stderr}")
         time.sleep(0.2)
-    raise TimeoutError(f"{name} did not become ready")
+    logs = docker("logs", name, check=False)
+    raise TimeoutError(
+        f"{name} did not become ready\n{logs.stdout}\n{logs.stderr}"
+    )
 
 
 def profile_summary(path):
@@ -85,7 +97,7 @@ def run_one(label, image):
             "--tmpfs", "/tmp:rw,noexec,nosuid,size=512m",
             "--tmpfs", "/run/rhdh:rw,exec,nosuid,size=512m",
             "-v", f"{PLUGINS}:/app/dynamic-plugins-root:ro",
-            "-v", f"{CONFIG}:/config:ro",
+            "-v", f"{CONFIG_DIR}:/config:ro",
             "-v", f"{profile_dir}:/profiles",
             "-e", "NODE_ENV=production",
             "-e", "BUN_OPTIONS=--cpu-prof --cpu-prof-dir=/profiles",
@@ -93,9 +105,9 @@ def run_one(label, image):
             *BASE_ARGS,
         )
         wait_ready(name)
-        run_load(name, 7100, "rhdh-hc.req", "rhdh-hc.exp", WARMUP)
+        run_load(name, 7100, f"{REQUEST}.req", f"{REQUEST}.exp", WARMUP)
         measured = run_load(
-            name, 7100, "rhdh-hc.req", "rhdh-hc.exp", REQUESTS
+            name, 7100, f"{REQUEST}.req", f"{REQUEST}.exp", REQUESTS
         )
     finally:
         docker("stop", "-t", "60", name, check=False)

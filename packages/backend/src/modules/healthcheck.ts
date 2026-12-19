@@ -14,7 +14,11 @@ export const healthCheckPlugin = createBackendPlugin({
       async init({ rootHttpRouter, rootHealth }) {
         rootHttpRouter.use('/healthcheck', async (_, res) => {
           const { status, payload } = await rootHealth.getLiveness();
-          res.status(status).json(payload);
+          const body = JSON.stringify(payload);
+          res.statusCode = status;
+          res.setHeader('Content-Type', 'application/json; charset=utf-8');
+          res.setHeader('Content-Length', Buffer.byteLength(body));
+          res.end(body);
         });
       },
     });

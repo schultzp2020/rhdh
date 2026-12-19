@@ -29,6 +29,8 @@ from bench_lib import (
 )
 
 DATABASE = os.environ.get("BENCH_DATABASE", "sqlite")
+CONFIG_OVERRIDE = os.environ.get("BENCH_CONFIG_DIR")
+REQUEST = os.environ.get("BENCH_REQUEST", "rhdh-health")
 OUT = Path(
     os.environ.get(
         "BENCH_OUTPUT",
@@ -57,11 +59,11 @@ RUNTIMES = {
         "env": {"NODE_ENV": "production", "NODE_OPTIONS": "--no-node-snapshot"},
     },
     "bun-aot-optimized": {
-        "image": "rhdh-bun:optimized",
+        "image": os.environ.get("BENCH_AOT_IMAGE", "rhdh-bun:optimized"),
         "env": {"NODE_ENV": "production"},
     },
     "bun-jit": {
-        "image": "rhdh-bun:jit",
+        "image": os.environ.get("BENCH_JIT_IMAGE", "rhdh-bun:jit"),
         "env": {"NODE_ENV": "production"},
     },
 }
@@ -90,7 +92,7 @@ if selected:
 def config_dir(runtime):
     if DATABASE == "postgres":
         return ROOT / f"experiments/bun-compile/dist/container-postgres/{runtime}"
-    return CONFIG
+    return Path(CONFIG_OVERRIDE) if CONFIG_OVERRIDE else CONFIG
 
 
 def ensure_postgres():
@@ -187,7 +189,7 @@ def wait_startup(name, started, timeout=120):
 
 def run_ready_window(name):
     return run_load(
-        name, PORT, "rhdh-health.req", "rhdh-health.exp",
+        name, PORT, f"{REQUEST}.req", f"{REQUEST}.exp",
         1000000,
         from_start=True,
         within="1,5",
@@ -222,7 +224,7 @@ def one(runtime, config, iteration):
         health_ms, startup_ms = wait_startup(name, started)
         cpu_ready = process_cpu_usec(name)
         first = run_load(
-            name, PORT, "rhdh-health.req", "rhdh-health.exp",
+            name, PORT, f"{REQUEST}.req", f"{REQUEST}.exp",
             FIRST_REQUESTS, timeout=600,
         )
         cpu_after = process_cpu_usec(name)
@@ -230,11 +232,11 @@ def one(runtime, config, iteration):
         cgroup_peak = memory_peak(name)
         window = run_ready_window(name)
         run_load(
-            name, PORT, "rhdh-health.req", "rhdh-health.exp",
+            name, PORT, f"{REQUEST}.req", f"{REQUEST}.exp",
             WARM_REQUESTS, timeout=600,
         )
         warm = run_load(
-            name, PORT, "rhdh-health.req", "rhdh-health.exp",
+            name, PORT, f"{REQUEST}.req", f"{REQUEST}.exp",
             MEASURE_REQUESTS, timeout=600,
         )
         row = {
@@ -271,7 +273,7 @@ def one(runtime, config, iteration):
             while time.time() - idle_started < IDLE_SECONDS:
                 time.sleep(10)
                 run_load(
-                    name, PORT, "rhdh-health.req", "rhdh-health.exp",
+                    name, PORT, f"{REQUEST}.req", f"{REQUEST}.exp",
                     1, connections=1, threads=1, timeout=30,
                 )
             after_cpu = process_cpu_usec(name)
